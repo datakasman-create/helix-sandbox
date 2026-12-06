@@ -14,6 +14,7 @@ export class Level {
     this.boxes = [];       // solid boxes characters collide with
     this.movers = [];
     this.discs = [];
+    this.vanishing = [];
     this.balls = [];
     this.killBricks = [];
     this.stations = [];
@@ -175,6 +176,14 @@ export class Level {
     return box;
   }
 
+  // A platform that blinks out and back on a fixed cycle (same for every player).
+  addVanishing(size, pos, color, period, on, offset) {
+    const box = this.addBox({ size, pos, color });
+    box.mesh.material.transparent = true;
+    this.vanishing.push({ box, period, on, offset });
+    return box;
+  }
+
   // Swinging obstacle: a ball swinging along z that knocks players and props about.
   addWreckingBall(pivot, rope, radius = 2) {
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 24, 18),
@@ -205,6 +214,14 @@ export class Level {
       m.body.aabbNeedsUpdate = true;
     }
     for (const d of this.discs) d.body.quaternion.setFromEuler(0, (time * d.spin) % (Math.PI * 2), 0);
+    for (const v of this.vanishing) {
+      const phase = ((time + v.offset) / v.period) % 1;
+      const solid = phase < v.on;
+      v.box.disabled = !solid;
+      v.box.body.collisionFilterMask = solid ? -1 : 0;
+      v.box.mesh.visible = solid || phase > 0.95;      // brief ghost just before it returns
+      v.box.mesh.material.opacity = solid ? (phase > v.on - 0.12 && Math.floor(phase * 40) % 2 ? 0.45 : 1) : 0.25;
+    }
     for (const b of this.balls) {
       const swing = Math.sin(time * 1.5) * 0.9;
       const rate = Math.cos(time * 1.5) * 1.35;
@@ -232,7 +249,7 @@ export class Level {
       const c = b.body.position;
       const y = Math.max(feet.y, Math.min(c.y, feet.y + HEIGHT));
       if (Math.hypot(c.x - feet.x, c.y - y, c.z - feet.z) < b.radius + HALF && Math.abs(b.body.velocity.z) > 4) {
-        return { x: 0, y: 40, z: b.body.velocity.z * 5 };
+        return { x: 0, y: 60, z: b.body.velocity.z * 5 };
       }
     }
     return null;

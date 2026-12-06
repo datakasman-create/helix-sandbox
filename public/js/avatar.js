@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RIG, PART_NAMES, HIP_HEIGHT, DEFAULT_COLORS, FACE } from './rigSpec.js';
 import { textSprite } from './sprites.js';
+import { HATS, slotTexture, hasTexture, faceTexture } from './items.js';
 
 const geometryCache = new Map();
 const RECOVER_TIME = 0.45;
@@ -44,6 +45,18 @@ function createFace() {
     faceAssets = { geometry, material };
   }
   return new THREE.Mesh(faceAssets.geometry, faceAssets.material);
+}
+
+export const defaultFaceMaterial = () => (createFace(), faceAssets.material);
+const faceMaterials = new Map();
+
+// Flat printed overlay on a body part (shirt on the torso, pants on a leg).
+function overlay(texture, width, height, z) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshStandardMaterial({
+    map: texture, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1,
+  }));
+  mesh.position.z = z;
+  return mesh;
 }
 
 function partGeometry(name) {
@@ -93,7 +106,7 @@ export class Avatar {
       mesh.position.fromArray(spec.offset);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      if (part === 'head') mesh.add(createFace());
+      if (part === 'head') { this.faceMesh = createFace(); mesh.add(this.faceMesh); }
       joint.add(mesh);
       this[spec.parent].add(joint);
       this.joints[part] = joint;
@@ -108,6 +121,32 @@ export class Avatar {
     this.bubbleTime = 0;
     this.setName(name);
     this.setColors(colors);
+    this.accessories = [];
+    this.look = {};
+  }
+
+  // Hat, shirt, pants and face from the catalog. Missing slots are removed.
+  setLook(look = {}) {
+    this.look = look;
+    for (const item of this.accessories) {
+      item.removeFromParent();
+      item.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    }
+    this.accessories = [];
+    const attach = (parent, object) => { parent.add(object); this.accessories.push(object); };
+    if (look.hat && HATS[look.hat]) attach(this.parts.head, HATS[look.hat]());
+    if (look.shirt && hasTexture(look.shirt, 'shirt')) attach(this.parts.torso, overlay(slotTexture(look.shirt, 'shirt'), 1.86, 1.96, 0.512));
+    if (look.pants && hasTexture(look.pants, 'pants')) {
+      for (const leg of ['legL', 'legR']) attach(this.parts[leg], overlay(slotTexture(look.pants, 'pants'), 0.94, 1.96, 0.497));
+    }
+    const art = look.face && faceTexture(look.face);
+    if (!art) { this.faceMesh.material = defaultFaceMaterial(); return; }
+    if (!faceMaterials.has(look.face)) {
+      faceMaterials.set(look.face, new THREE.MeshStandardMaterial({
+        map: art, transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2,
+      }));
+    }
+    this.faceMesh.material = faceMaterials.get(look.face);
   }
 
   setColors(colors) {

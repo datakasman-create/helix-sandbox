@@ -1,7 +1,7 @@
 import * as CANNON from 'cannon-es';
 
 export const FIXED_DT = 1 / 60;
-export const GRAVITY = 60; // studs per second squared
+export const GRAVITY = 150; // studs per second squared: a snappy, Roblox-like jump arc
 
 export const GROUP = { WORLD: 1, PLAYER: 2, PROP: 4, PROJECTILE: 8, RAGDOLL: 16, REMOTE: 32 };
 

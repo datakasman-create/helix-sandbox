@@ -69,6 +69,16 @@ export class UI {
     });
   }
 
+  // Settings changed from the portal.
+  setSettings(s) {
+    Object.assign(this.settings, s);
+    for (const key of ['volume', 'sensitivity', 'shadows']) {
+      const input = $(`set-${key}`);
+      if (input.type === 'checkbox') input.checked = s[key]; else input.value = s[key];
+    }
+    this.onSettings(this.settings);
+  }
+
   setColors(colors) {
     document.querySelectorAll('[data-live]').forEach((i) => { i.value = colors[i.dataset.live]; });
   }

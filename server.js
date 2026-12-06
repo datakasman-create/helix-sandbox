@@ -6,13 +6,13 @@ const { Server } = require('socket.io');
 const { Accounts, AccountError } = require('./server/accounts');
 const { requestAllowed } = require('./server/hosts');
 
-const PORT = Number(process.env.PORT) || 17257;
+const PORT = Number(process.env.PORT) || 3000;
 const MAX_BLOCKS = 600;
 const MAX_PROPS = 200;
 const TICK_MS = 50; // 20 snapshots per second
 const ANIMS = new Set(['idle', 'walk', 'jump', 'fall', 'climb', 'ragdoll', 'dance', 'wave', 'point', 'cheer']);
 const MIN_TOWER_SECONDS = 4;
-const TOWER_TOP = 15; // a finish only counts from up here
+const TOWER_TOP = 17; // a finish only counts from up here
 const HISTORY = 40;   // chat messages replayed to people who join
 
 const app = express();
@@ -77,7 +77,7 @@ function limiter(perSecond) {
 }
 
 const publicPlayer = (p) => ({
-  id: p.id, name: p.name, colors: p.colors, state: p.state,
+  id: p.id, name: p.name, colors: p.colors, look: p.account.look, state: p.state,
   number: p.account.number, hops: p.account.hops || 0, wipeouts: p.account.wipeouts, towers: p.account.towers, best: p.account.best,
 });
 const emit = (room, event, data) => io.to(room.name).emit(event, data);
@@ -130,6 +130,33 @@ api('/api/session', (b) => {
   return session({ account, token: b.token });
 }, false);
 api('/api/logout', (b) => { accounts.logout(b.token); return { ok: true }; }, false);
+// Everything below needs a valid login token.
+const online = () => new Map([...Object.values(rooms)].flatMap((r) => [...r.players.values()].map((p) => [p.account.number, r.name])));
+function authed(route, handler) {
+  api(route, async (b) => {
+    const account = accounts.verify(b.token);
+    if (!account) throw new AccountError('Your login expired. Log in again.');
+    return handler(account, b);
+  }, false);
+}
+const profileOf = (account) => ({ account: accounts.profile(account) });
+authed('/api/look', (a, b) => { accounts.setLook(a, b.look, b.colors && colors(b.colors)); return profileOf(a); });
+authed('/api/claim', (a, b) => { accounts.claim(a, String(b.id)); return profileOf(a); });
+authed('/api/about', (a, b) => { accounts.setAbout(a, b.about); return profileOf(a); });
+authed('/api/password', async (a, b) => { await accounts.changePassword(a, b.current, b.next); return { ok: true }; });
+const friendState = (a) => {
+  const where = online();
+  const mark = (p) => ({ ...p, online: where.get(p.number) || null });
+  return { friends: accounts.people(a.friends).map(mark), requests: accounts.people(a.requests) };
+};
+authed('/api/friends', (a) => friendState(a));
+authed('/api/friends/add', (a, b) => { accounts.requestFriend(a, b.username); return friendState(a); });
+authed('/api/friends/accept', (a, b) => { accounts.acceptFriend(a, Number(b.number)); return friendState(a); });
+authed('/api/friends/remove', (a, b) => { accounts.removeFriend(a, Number(b.number)); return friendState(a); });
+authed('/api/groups', (a) => ({ groups: accounts.groupList(a) }));
+authed('/api/groups/create', (a, b) => { accounts.createGroup(a, b.name, b.description); return { groups: accounts.groupList(a) }; });
+authed('/api/groups/join', (a, b) => { accounts.joinGroup(a, Number(b.id)); return { groups: accounts.groupList(a) }; });
+authed('/api/groups/leave', (a, b) => { accounts.leaveGroup(a, Number(b.id)); return { groups: accounts.groupList(a) }; });
 app.get('/api/stats', (req, res) => res.json(accounts.stats()));
 app.get('/api/servers', (req, res) => res.json({ main: rooms.main.players.size, test: rooms.test.players.size }));
 

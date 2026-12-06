@@ -1,4 +1,4 @@
 {
-  "local": ["localhost", "127.0.0.1", "[::1]", "78.154.103.11"],
-  "domains": ["towerstats.com", "https://freesrv.com"]
+  "local": ["localhost", "127.0.0.1", "[::1]"],
+  "domains": ["towerstats.com"]
 }

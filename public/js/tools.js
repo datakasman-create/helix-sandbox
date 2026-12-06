@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { GROUP } from './physics.js';
+import { GROUP, GRAVITY } from './physics.js';
 
 const BLOCK = 2;
 const SPEED = 110;
@@ -108,7 +108,7 @@ export class Tools {
     dir.normalize();
     start.addScaledVector(dir, 1.8);
     const velocity = dir.multiplyScalar(SPEED);
-    velocity.y += 0.5 * 60 * Math.min(distance / SPEED, 1.2); // lead for gravity
+    velocity.y += 0.5 * GRAVITY * Math.min(distance / SPEED, 1.2); // lead for gravity
     this.player.yaw = Math.atan2(velocity.x, velocity.z);
     this.spawnProjectile(start.toArray(), velocity.toArray(), true);
     this.net.send('shoot', { p: start.toArray(), v: velocity.toArray() });

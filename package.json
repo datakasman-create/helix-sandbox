@@ -1,6 +1,6 @@
 {
   "name": "blox-sandbox",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "Classic blocky multiplayer physics sandbox with a custom R6 rig",
   "main": "server.js",
   "private": true,

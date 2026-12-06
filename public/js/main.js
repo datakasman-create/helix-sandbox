@@ -30,8 +30,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x7cc6ee);
 scene.fog = new THREE.Fog(0x7cc6ee, 170, 360);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 600);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x667766, 1.5));
-const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556655, 1.0));
+const sun = new THREE.DirectionalLight(0xfff4e0, 2.4);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
@@ -69,8 +69,10 @@ function syncRemotes(list) {
   for (const info of list) {
     if (info.id === myId) continue;
     const existing = remotes.get(info.id);
-    if (existing) existing.avatar.setColors(info.colors);
-    else remotes.set(info.id, new RemotePlayer(scene, physics, level, info));
+    if (existing) {
+      existing.avatar.setColors(info.colors);
+      if (JSON.stringify(existing.avatar.look) !== JSON.stringify(info.look)) existing.avatar.setLook(info.look);
+    } else remotes.set(info.id, new RemotePlayer(scene, physics, level, info));
   }
   const ids = new Set(list.map((p) => p.id));
   for (const id of remotes.keys()) if (!ids.has(id)) removeRemote(id);
@@ -134,6 +136,7 @@ portal.onLaunch = (server, tool) => {
   ui.show();
   ui.setColors(portal.colors());
   avatar.setColors(portal.colors());
+  avatar.setLook(portal.look());
   if (tool) equip(tool);
   net.join(() => ({ token: portal.session.token, room, colors: portal.colors() }));
 };
@@ -143,6 +146,7 @@ ui.onSettings = (s) => {
   sun.castShadow = s.shadows;
 };
 ui.onSettings(ui.settings);
+portal.onSettings = (s) => ui.setSettings(s);
 ui.onTool = equip;
 ui.onEmote = emote;
 ui.onReset = () => player.die();
@@ -205,6 +209,7 @@ function frame(now) {
   const dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
   last = now;
   if (dt > 0) fps += (1 / dt - fps) * 0.05;
+  if (portal.open) { portal.tick(dt); return; } // nothing to simulate or draw behind the portal
   hotkeys();
 
   accumulator += dt;

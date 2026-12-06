@@ -7,7 +7,8 @@ import { Level } from './world.js';
 import { HALF, HEIGHT, resolve, armClearance, isFree } from './collision.js';
 import { senseClimb, senseSeam, mantleTarget } from './climb.js';
 
-const WALK = 16, JUMP = 26, CLIMB = 11;
+const WALK = 16, JUMP = 45, CLIMB = 11; // jump height = JUMP^2 / (2 * gravity) = 6.75 studs
+const FALL_LIMIT = -110;
 const COYOTE = 0.12, JUMP_BUFFER = 0.14;
 const MANTLE_TIME = 0.22;
 const SNAP = 0.35;           // stick to floors that drop away by this much in one step
@@ -153,7 +154,7 @@ export class LocalPlayer {
 
   knock(velocity) {
     if (this.invulnerable > 0) return;
-    const push = { x: velocity.x * 0.35, y: Math.max(velocity.y * 0.2, 0) + 16, z: velocity.z * 0.35 };
+    const push = { x: velocity.x * 0.35, y: Math.max(velocity.y * 0.2, 0) + 30, z: velocity.z * 0.35 };
     if (this.ragdoll) { this.ragdoll.push(push); return; }
     this.body.velocity.set(push.x, push.y, push.z);
     this.stun = 0.6;
@@ -198,6 +199,8 @@ export class LocalPlayer {
       const down = resolve(result.position, { ...result.position, y: result.position.y - SNAP }, this.level.boxes);
       if (down.floor) result = { ...result, position: down.position, floor: down.floor, blocked: { ...result.blocked, y: true } };
     }
+    // Squeezed between a moving part and a wall: the way out is a big shove, so you are crushed.
+    if (result.position.y - this.prev.y > 2.5 && !this.climbing && this.invulnerable === 0) { this.die(); return; }
     body.position.set(result.position.x, result.position.y, result.position.z);
     for (const axis of ['x', 'y', 'z']) if (result.blocked[axis]) body.velocity[axis] = 0;
     const rising = this.jumpLock > 0 && body.velocity.y > 1;
@@ -273,7 +276,7 @@ export class LocalPlayer {
           this.mantle = { t: 0, from: { x: body.position.x, y: body.position.y, z: body.position.z }, to };
           return true;
         }
-        v.y = 19; // something is in the way: hop instead
+        v.y = 32; // something is in the way: hop instead
         this.jumpLock = 0.2;
       }
       return false;
@@ -373,6 +376,7 @@ export class LocalPlayer {
     const move = new THREE.Vector3(-sin * forwardInput + cos * sideInput, 0, -cos * forwardInput - sin * sideInput);
     if (move.lengthSq() > 0) move.normalize();
 
+    if (v.y < FALL_LIMIT) v.y = FALL_LIMIT;
     this.ground = this.jumpLock > 0 ? null : this.findGround();
     const supported = !!this.ground || (this.jumpLock === 0 && this.stuckTime > 0.2);
     this.groundGrace = supported ? GROUND_GRACE : this.jumpLock > 0 ? 0 : Math.max(0, this.groundGrace - dt);

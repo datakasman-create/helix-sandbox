@@ -14,6 +14,7 @@ export class RemotePlayer {
     this.physics = physics;
     this.level = level;
     this.avatar = new Avatar(scene, `#${info.number} ${info.name}`, info.colors);
+    this.avatar.setLook(info.look);
     this.animator = new Animator(this.avatar);
     this.body = createPlayerBody({
       mass: 0, type: CANNON.Body.KINEMATIC, allowSleep: false, material: physics.materials.player,

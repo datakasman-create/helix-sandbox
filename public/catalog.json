@@ -1,0 +1,25 @@
+{
+  "items": [
+    { "id": "face-classic", "type": "face", "name": "Classic Smile", "default": true },
+    { "id": "face-cool", "type": "face", "name": "Cool Shades" },
+    { "id": "face-wink", "type": "face", "name": "Wink" },
+    { "id": "face-surprised", "type": "face", "name": "Surprised" },
+    { "id": "face-grin", "type": "face", "name": "Big Grin" },
+    { "id": "face-star", "type": "face", "name": "Starstruck", "towers": 1 },
+    { "id": "hat-cap", "type": "hat", "name": "Helix Cap" },
+    { "id": "hat-top", "type": "hat", "name": "Top Hat" },
+    { "id": "hat-wizard", "type": "hat", "name": "Wizard Hat" },
+    { "id": "hat-band", "type": "hat", "name": "Headband" },
+    { "id": "hat-crown", "type": "hat", "name": "Champion Crown", "towers": 1 },
+    { "id": "hat-horns", "type": "hat", "name": "Horns", "towers": 2 },
+    { "id": "hat-halo", "type": "hat", "name": "Halo", "towers": 5 },
+    { "id": "shirt-stripes", "type": "shirt", "name": "Stripes" },
+    { "id": "shirt-helix", "type": "shirt", "name": "Helix Tee" },
+    { "id": "shirt-circuit", "type": "shirt", "name": "Circuit" },
+    { "id": "shirt-vest", "type": "shirt", "name": "Racer Vest", "towers": 1 },
+    { "id": "pants-jeans", "type": "pants", "name": "Jeans" },
+    { "id": "pants-cargo", "type": "pants", "name": "Cargo" },
+    { "id": "pants-track", "type": "pants", "name": "Track Pants" },
+    { "id": "pants-gold", "type": "pants", "name": "Gold Trim", "towers": 3 }
+  ]
+}

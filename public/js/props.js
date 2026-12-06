@@ -20,16 +20,16 @@ export class Props {
     this.spawn();
   }
 
-  // Pushable crates and a seesaw in the testing zone.
+  // Pushable crates and a seesaw in the Physics Lab.
   spawn() {
     const wood = new THREE.MeshStandardMaterial({ color: 0xb07d46, roughness: 0.9 });
     const edge = new THREE.LineBasicMaterial({ color: 0x5a3a1c });
-    [[-34, 1.2, 10], [-31, 1.2, 10], [-32.5, 3.6, 10], [-34, 1.2, 15]].forEach((pos, i) => {
+    [[-46, 1.2, 66], [-43, 1.2, 66], [-44.5, 3.6, 66], [-46, 1.2, 70]].forEach((pos, i) => {
       const mesh = this.add(`crate${i}`, 'crates', new THREE.BoxGeometry(2.4, 2.4, 2.4), wood,
         new CANNON.Box(new CANNON.Vec3(1.2, 1.2, 1.2)), 1.6, pos, 'prop');
       mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), edge));
     });
-    const [sx, sz] = [-30, -10];
+    const [sx, sz] = [-12, 58];
     const plank = this.add('plank0', 'seesaw', new THREE.BoxGeometry(14, 0.6, 5),
       new THREE.MeshStandardMaterial({ color: 0xf5cd30 }), new CANNON.Box(new CANNON.Vec3(7, 0.3, 2.5)), 4, [sx, 1.6, sz], 'prop');
     const anchor = new CANNON.Body({ mass: 0 });

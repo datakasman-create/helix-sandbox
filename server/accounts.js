@@ -4,6 +4,8 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const CATALOG = require('../public/catalog.json').items;
+const ITEM = new Map(CATALOG.map((i) => [i.id, i]));
 const { promisify } = require('util');
 
 const scrypt = promisify(crypto.scrypt);
@@ -17,12 +19,27 @@ class Accounts {
   constructor(file) {
     this.file = file;
     this.accounts = [];
+    this.groups = [];
     this.timer = null;
     this.pending = new Set(); // usernames being registered right now
     if (fs.existsSync(file)) {
       // A damaged file stops the server rather than being silently overwritten.
-      this.accounts = JSON.parse(fs.readFileSync(file, 'utf8')).accounts;
+      const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+      this.accounts = saved.accounts;
+      this.groups = saved.groups || [];
     }
+    this.accounts.forEach((a) => this.normalize(a)); // older files lack the newer fields
+  }
+
+  // Fills in fields that older account files do not have.
+  normalize(a) {
+    a.look = { hat: null, shirt: null, pants: null, face: 'face-classic', ...a.look };
+    a.inventory = Array.isArray(a.inventory) ? a.inventory : [];
+    for (const item of CATALOG) if (item.default && !a.inventory.includes(item.id)) a.inventory.push(item.id);
+    a.friends = a.friends || [];
+    a.requests = a.requests || [];
+    a.about = a.about || '';
+    return a;
   }
 
   find(username) {
@@ -50,7 +67,7 @@ class Accounts {
         number, username, salt, hash, created: Date.now(), tokens: [], colors: null,
         hops: 0, wipeouts: 0, towers: 0, best: null, runs: [],
       };
-      this.accounts.push(account);
+      this.accounts.push(this.normalize(account));
       const token = this.issueToken(account);
       this.saveNow();
       return { account, token };
@@ -102,9 +119,120 @@ class Accounts {
   }
 
   profile(account) {
-    const { number, username, created, wipeouts, towers, best, runs, colors } = account;
+    const { number, username, created, wipeouts, towers, best, runs, colors, look, inventory, about } = account;
     const hops = account.hops || 0; // accounts made before hops were tracked
-    return { number, username, created, hops, wipeouts, towers, best, runs, colors };
+    return { number, username, created, hops, wipeouts, towers, best, runs, colors, look, inventory, about,
+      friendCount: account.friends.length, requestCount: account.requests.length };
+  }
+
+  // ---------- avatar and catalog ----------
+  claim(account, id) {
+    const item = ITEM.get(id);
+    if (!item) throw new AccountError('That item does not exist.');
+    if (account.inventory.includes(id)) return;
+    if (item.towers && account.towers < item.towers) {
+      throw new AccountError(`Finish the tower ${item.towers} time${item.towers === 1 ? '' : 's'} to unlock this.`);
+    }
+    account.inventory.push(id);
+    this.save();
+  }
+
+  setLook(account, look = {}, colors) {
+    const next = { ...account.look };
+    for (const slot of ['hat', 'shirt', 'pants', 'face']) {
+      if (!(slot in look)) continue;
+      const id = look[slot];
+      if (id === null && slot !== 'face') { next[slot] = null; continue; }
+      const item = ITEM.get(id);
+      if (!item || item.type !== slot || !account.inventory.includes(id)) throw new AccountError('You do not own that item.');
+      next[slot] = id;
+    }
+    account.look = next;
+    if (colors) account.colors = colors;
+    this.save();
+  }
+
+  setAbout(account, text) {
+    account.about = String(text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
+    this.save();
+  }
+
+  async changePassword(account, current, next) {
+    if (typeof next !== 'string' || next.length < 6 || next.length > 100) throw new AccountError('Passwords need at least 6 characters.');
+    const hash = await scrypt(String(current).slice(0, 100), account.salt, 64);
+    if (!crypto.timingSafeEqual(hash, Buffer.from(account.hash, 'hex'))) throw new AccountError('Your current password is wrong.');
+    account.salt = crypto.randomBytes(16).toString('hex');
+    account.hash = (await scrypt(next, account.salt, 64)).toString('hex');
+    this.saveNow();
+  }
+
+  // ---------- friends: a request becomes a friendship when the other side accepts ----------
+  requestFriend(account, username) {
+    const other = this.find(username);
+    if (!other) throw new AccountError('No player has that username.');
+    if (other === account) throw new AccountError('You cannot add yourself.');
+    if (account.friends.includes(other.number)) throw new AccountError('You are already friends.');
+    if (account.requests.includes(other.number)) { this.acceptFriend(account, other.number); return; }
+    if (!other.requests.includes(account.number)) other.requests.push(account.number);
+    this.save();
+  }
+
+  acceptFriend(account, number) {
+    const other = this.get(number);
+    if (!other || !account.requests.includes(number)) throw new AccountError('That request is gone.');
+    account.requests = account.requests.filter((n) => n !== number);
+    for (const [a, b] of [[account, other], [other, account]]) {
+      b.requests = b.requests.filter((n) => n !== a.number);
+      if (!a.friends.includes(b.number)) a.friends.push(b.number);
+    }
+    this.save();
+  }
+
+  removeFriend(account, number) {
+    account.requests = account.requests.filter((n) => n !== number);
+    account.friends = account.friends.filter((n) => n !== number);
+    const other = this.get(number);
+    if (other) other.friends = other.friends.filter((n) => n !== account.number);
+    this.save();
+  }
+
+  people(numbers) {
+    return numbers.map((n) => this.get(n)).filter(Boolean).map((a) => ({ number: a.number, username: a.username, towers: a.towers }));
+  }
+
+  // ---------- groups ----------
+  createGroup(account, name, description) {
+    name = String(name || '').trim();
+    if (name.length < 3 || name.length > 24 || /[\u0000-\u001f]/.test(name)) throw new AccountError('Group names are 3-24 characters.');
+    if (this.groups.some((g) => g.name.toLowerCase() === name.toLowerCase())) throw new AccountError('That group name is taken.');
+    if (this.groups.length >= 500) throw new AccountError('There are too many groups.');
+    if (this.groups.filter((g) => g.members.includes(account.number)).length >= 10) throw new AccountError('You can be in 10 groups at most.');
+    const id = this.groups.reduce((n, g) => Math.max(n, g.id), 0) + 1;
+    this.groups.push({ id, name, description: String(description || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120), owner: account.number, members: [account.number], created: Date.now() });
+    this.save();
+  }
+
+  joinGroup(account, id) {
+    const group = this.groups.find((g) => g.id === id);
+    if (!group) throw new AccountError('That group does not exist.');
+    if (!group.members.includes(account.number)) group.members.push(account.number);
+    this.save();
+  }
+
+  leaveGroup(account, id) {
+    const group = this.groups.find((g) => g.id === id);
+    if (!group) return;
+    group.members = group.members.filter((n) => n !== account.number);
+    if (!group.members.length) this.groups = this.groups.filter((g) => g !== group);
+    else if (group.owner === account.number) group.owner = group.members[0];
+    this.save();
+  }
+
+  groupList(account) {
+    return this.groups.map((g) => ({
+      id: g.id, name: g.name, description: g.description, members: g.members.length,
+      owner: (this.get(g.owner) || {}).username, joined: g.members.includes(account.number),
+    })).sort((a, b) => b.members - a.members || a.id - b.id);
   }
 
   stats() {
@@ -121,7 +249,7 @@ class Accounts {
     clearTimeout(this.timer);
     this.timer = null;
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    fs.writeFileSync(`${this.file}.tmp`, JSON.stringify({ accounts: this.accounts }, null, 1));
+    fs.writeFileSync(`${this.file}.tmp`, JSON.stringify({ accounts: this.accounts, groups: this.groups }, null, 1));
     fs.renameSync(`${this.file}.tmp`, this.file);
   }
 }

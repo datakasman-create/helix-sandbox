@@ -1,0 +1,65 @@
+{
+ "accounts": [
+  {
+   "number": 1,
+   "username": "helix",
+   "salt": "0b63e0dd4b7496c470972edf40b33fc7",
+   "hash": "f0c6374e40ccc0c09c10d9e01b0e92e803338322f3f40845962aa0d46e576d03996c55ae3e00db8b8d65f5594622ccfb2e4e1d3c4c3e833e9b47dcc242dcea41",
+   "created": 1796534919822,
+   "tokens": [
+    {
+     "hash": "efbdd51cf2b3cde3e29eb691880321934ebd66219e5e01608465e1763914205e",
+     "expires": 1799126919823
+    }
+   ],
+   "colors": {
+    "head": "#e8fff9",
+    "torso": "#0f8f78",
+    "arms": "#e8fff9",
+    "legs": "#12303a"
+   },
+   "hops": 21,
+   "wipeouts": 7,
+   "towers": 5,
+   "best": 6.47,
+   "runs": [
+    {
+     "seconds": 19.72,
+     "at": 1796535494393
+    },
+    {
+     "seconds": 6.55,
+     "at": 1796535466161
+    },
+    {
+     "seconds": 12.97,
+     "at": 1796535450261
+    },
+    {
+     "seconds": 6.57,
+     "at": 1796535422363
+    },
+    {
+     "seconds": 6.47,
+     "at": 1796535146022
+    }
+   ],
+   "look": {
+    "hat": "hat-halo",
+    "shirt": null,
+    "pants": null,
+    "face": "face-classic"
+   },
+   "inventory": [
+    "face-classic",
+    "shirt-vest",
+    "pants-track",
+    "hat-halo"
+   ],
+   "friends": [],
+   "requests": [],
+   "about": ""
+  }
+ ],
+ "groups": []
+}
