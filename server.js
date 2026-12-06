@@ -6,7 +6,7 @@ const { Server } = require('socket.io');
 const { Accounts, AccountError } = require('./server/accounts');
 const { requestAllowed } = require('./server/hosts');
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 17257;
 const MAX_BLOCKS = 600;
 const MAX_PROPS = 200;
 const TICK_MS = 50; // 20 snapshots per second
