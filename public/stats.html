@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Helix TowerStats</title>
+  <link rel="stylesheet" href="stats.css">
+</head>
+<body>
+  <main>
+    <header><h1>Helix TowerStats</h1><a href="./">Back to the game</a></header>
+    <div class="cards">
+      <div><span id="total">-</span>registered players</div>
+      <div><span id="completions">-</span>tower completions</div>
+      <div><span id="record">-</span>fastest time</div>
+    </div>
+    <input id="search" placeholder="Search username or #number" autocomplete="off">
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Rank</th><th>Player #</th><th>Username</th><th>Towers</th><th>Best time</th><th>Wall hops</th><th>Oofs</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <section id="detail" hidden><h2 id="detail-name"></h2><p id="detail-joined"></p><ul id="runs"></ul></section>
+    <p id="error"></p>
+  </main>
+  <script type="module" src="js/stats.js"></script>
+</body>
+</html>

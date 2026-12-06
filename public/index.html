@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Helix</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three/build/three.module.js",
+      "three/addons/": "/vendor/three/examples/jsm/",
+      "cannon-es": "/vendor/cannon-es/dist/cannon-es.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="flash"></div>
+  <div id="crosshair" hidden></div>
+  <div id="error" hidden></div>
+
+  <div id="portal">
+    <header>
+      <div class="logo"><i></i>HELIX</div>
+      <input id="search" type="search" placeholder="Search servers" autocomplete="off">
+      <button type="button" id="profile-slot"><b id="hello">Hello, Guest!</b><span id="tag">Not logged in</span></button>
+    </header>
+    <nav>
+      <button type="button" class="nav" data-page="home">⌂<span>Home</span></button>
+      <button type="button" class="nav" data-page="avatar">☺<span>Avatar</span></button>
+      <button type="button" class="nav" data-page="servers">▤<span>Server Browser</span></button>
+      <button type="button" class="nav" data-page="create">✚<span>Create</span></button>
+      <button type="button" class="nav" data-page="community">✦<span>Community</span></button>
+      <button type="button" class="nav" data-page="account">⚿<span>Account</span></button>
+    </nav>
+    <main>
+      <div id="blocked" class="warning" hidden>Helix only runs on localhost and towerstats.com addresses. No connection was made.</div>
+
+      <section class="page" id="page-home">
+        <h1 id="hello-big">Hello, Guest!</h1>
+        <div class="hero">
+          <div><h2>Testing Ground</h2><p>Wall hops, clipping tests, truss and edge climbing, and a timed obby tower.</p></div>
+          <button type="button" class="primary play">Log in to play</button>
+        </div>
+        <div id="my-stats" class="cards"></div>
+        <a class="link" href="stats.html" target="_blank" rel="noopener">Open TowerStats</a>
+      </section>
+
+      <section class="page" id="page-avatar" hidden>
+        <h1>Avatar</h1>
+        <div class="avatar-editor">
+          <div id="preview"><i class="p-head"></i><i class="p-torso"></i><i class="p-armL"></i><i class="p-armR"></i><i class="p-legL"></i><i class="p-legR"></i></div>
+          <div class="controls">
+            <label>Head <input type="color" id="c-head"></label>
+            <label>Torso <input type="color" id="c-torso"></label>
+            <label>Arms <input type="color" id="c-arms"></label>
+            <label>Legs <input type="color" id="c-legs"></label>
+            <div class="row">
+              <button type="button" data-preset="classic">Classic</button>
+              <button type="button" data-preset="grey">Grey</button>
+              <button type="button" data-preset="violet">Violet</button>
+              <button type="button" data-preset="random">Random</button>
+            </div>
+            <button type="button" class="primary play">Log in to play</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-servers" hidden><h1>Server Browser</h1><div id="servers"></div></section>
+
+      <section class="page" id="page-create" hidden>
+        <h1>Create</h1>
+        <p>Build with blocks in the Practice server using hotbar slot 1. Slot 2 deletes them. Blocks last until the server restarts.</p>
+        <p class="muted">To edit the permanent map, change public/js/maps/ground.js.</p>
+        <button type="button" class="primary" id="create-play">Start building</button>
+      </section>
+
+      <section class="page" id="page-community" hidden><h1>Community</h1><div id="links"></div></section>
+
+      <section class="page" id="page-account" hidden>
+        <h1>Towerstats account</h1>
+        <h3>Switch account</h3>
+        <div id="saved"></div>
+        <h3>Log in or create</h3>
+        <form id="login-form">
+          <input id="username" maxlength="18" placeholder="Username" autocomplete="username">
+          <input id="password" type="password" maxlength="100" placeholder="Password (6+ characters)" autocomplete="current-password">
+          <div class="row">
+            <button type="submit" class="primary">Log in</button>
+            <button type="button" id="register">Create account</button>
+          </div>
+        </form>
+        <button type="button" id="logout" hidden>Log out</button>
+      </section>
+
+      <p id="status" role="status"></p>
+    </main>
+  </div>
+
+  <div id="topbar" class="hud" hidden>
+    <button type="button" id="btn-menu">Menu (M)</button>
+    <button type="button" id="btn-avatar">Avatar</button>
+    <button type="button" id="btn-lock">Shift-Lock: Off (Q)</button>
+    <button type="button" id="btn-help">Help (H)</button>
+  </div>
+
+  <div id="help" class="panel" hidden>
+    <b>Controls</b>
+    <div>WASD move · Space jump</div>
+    <div>Walk into a truss or an edge 1.2 studs wide or thinner to climb</div>
+    <div>W up · S down · Space jumps off</div>
+    <div>Wall hop: shift-lock, hug a brick seam, flick the camera and jump</div>
+    <div>Right-drag rotate · Wheel zoom (all the way in = first person)</div>
+    <div>Q shift-lock · R ragdoll · X reset</div>
+    <div>1 Build · 2 Delete · 3 Slingshot</div>
+    <div>Enter or / chat · /e dance, wave, point, cheer</div>
+    <div>M menu · F3 debug panel · H closes this</div>
+  </div>
+
+  <div id="escape" class="panel center" hidden>
+    <b>Menu</b>
+    <button type="button" id="resume" class="primary">Resume</button>
+    <button type="button" id="reset">Reset character</button>
+    <label>Volume <input type="range" id="set-volume" min="0" max="1" step="0.05"></label>
+    <label>Camera speed <input type="range" id="set-sensitivity" min="0.3" max="2.5" step="0.1"></label>
+    <label>Shadows <input type="checkbox" id="set-shadows"></label>
+    <div class="row"><button type="button" data-emote="dance">Dance</button><button type="button" data-emote="wave">Wave</button><button type="button" data-emote="point">Point</button><button type="button" data-emote="cheer">Cheer</button></div>
+    <button type="button" id="menu-help">Controls</button>
+    <button type="button" id="leave">Back to Helix home</button>
+  </div>
+
+  <div id="recolor" class="panel center" hidden>
+    <b>Avatar colours</b>
+    <label>Head <input type="color" data-live="head"></label>
+    <label>Torso <input type="color" data-live="torso"></label>
+    <label>Arms <input type="color" data-live="arms"></label>
+    <label>Legs <input type="color" data-live="legs"></label>
+    <button type="button" id="recolor-close">Done</button>
+  </div>
+
+  <div id="profile" class="panel center" hidden>
+    <b id="profile-name"></b>
+    <div id="profile-body"></div>
+    <button type="button" id="profile-close">Close</button>
+  </div>
+
+  <div id="debug" class="hud" hidden>
+    <pre id="debug-text"></pre>
+    <button type="button" id="hitboxes">Show hitbox</button>
+    <div id="stations"></div>
+  </div>
+
+  <div id="timer" class="hud" hidden></div>
+  <div id="hop-counter" class="hud" hidden></div>
+  <div id="notice" class="hud" hidden></div>
+
+  <div id="leaderboard" class="hud" hidden>
+    <div class="lb-row lb-head"><span>Players</span><span>Tower</span><span>Oofs</span></div>
+    <div id="lb-body"></div>
+    <div id="lb-total" class="muted"></div>
+  </div>
+
+  <div id="chat" class="hud" hidden>
+    <div id="chat-log"></div>
+    <input id="chat-input" maxlength="140" placeholder="Press Enter or / to chat" autocomplete="off">
+  </div>
+
+  <div id="hotbar" class="hud" hidden>
+    <button type="button" data-tool="1"><b>1</b>Build</button>
+    <button type="button" data-tool="2"><b>2</b>Delete</button>
+    <button type="button" data-tool="3"><b>3</b>Slingshot</button>
+    <input type="color" id="block-color" value="#c4281c" title="Block colour">
+  </div>
+
+  <script type="module" src="js/boot.js"></script>
+</body>
+</html>
